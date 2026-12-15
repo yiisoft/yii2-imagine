@@ -61,12 +61,6 @@ parameters:
 			path: src/BaseImage.php
 
 		-
-			message: '#^Parameter \#2 \$height of class Imagine\\Image\\Box constructor expects int, float\|int given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/BaseImage.php
-
-		-
 			message: '#^Parameter \#2 \$y of class Imagine\\Image\\Point constructor expects int, float\|int given\.$#'
 			identifier: argument.type
 			count: 1
