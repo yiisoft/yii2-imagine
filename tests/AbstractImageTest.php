@@ -6,203 +6,163 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\imagine;
 
+use Imagine\Image\ImageInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Yii;
 use yii\helpers\FileHelper;
 use yii\imagine\Image;
-use Imagine\Image\ImageInterface;
 
 abstract class AbstractImageTest extends TestCase
 {
-    protected $imageFile;
-    protected $watermarkFile;
-    protected $runtimeTextFile;
-    protected $runtimeWatermarkFile;
+    protected const string DRIVER = '';
+    private const string IMAGE = __DIR__ . '/data/large.jpg';
+    private const string WATERMARK = __DIR__ . '/data/xparent.gif';
 
-    /**
-     * {@inheritdoc}
-     */
+    /** @var string|array<array-key, string> */
+    private readonly string|array $previousDriver;
+
+    #[\Override]
     protected function setUp(): void
     {
-        FileHelper::createDirectory(Yii::getAlias('@yiiunit/imagine/runtime'));
-        $this->imageFile = Yii::getAlias('@yiiunit/imagine/data/large.jpg');
-        $this->watermarkFile = Yii::getAlias('@yiiunit/imagine/data/xparent.gif');
-        $this->runtimeTextFile = Yii::getAlias('@yiiunit/imagine/runtime/image-text-test.png');
-        $this->runtimeWatermarkFile = Yii::getAlias('@yiiunit/imagine/runtime/image-watermark-test.png');
         parent::setUp();
+        $this->previousDriver = Image::$driver;
+        Image::setImagine(null);
+        Image::$driver = static::DRIVER;
     }
 
-    /**
-     * {@inheritdoc}
-     */
+    #[\Override]
     protected function tearDown(): void
     {
-        @unlink($this->runtimeTextFile);
-        @unlink($this->runtimeWatermarkFile);
+        Image::setImagine(null);
+        Image::$driver = $this->previousDriver;
+        parent::tearDown();
+    }
+
+    private function saveAndCheckImage(ImageInterface $image): void
+    {
+        $directory = Yii::getAlias('@yiiunit/imagine/runtime');
+        FileHelper::createDirectory($directory);
+        $path = $directory . '/' . bin2hex(random_bytes(8)) . '.png';
+        try {
+            $image->save($path);
+            self::assertFileExists($path);
+        } finally {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
     }
 
     public function testText(): void
     {
         if (!$this->isFontTestSupported()) {
-            $this->markTestSkipped('Skipping ImageGdTest Gd not installed');
+            self::markTestSkipped('GD requires FreeType support to render text.');
         }
 
         $fontFile = Yii::getAlias('@yiiunit/imagine/data/GothamRnd-Light.otf');
 
-        $img = Image::text($this->imageFile, 'Yii-2 Image', $fontFile, [0, 0], [
+        $img = Image::text(self::IMAGE, 'Yii-2 Image', $fontFile, [0, 0], [
             'size' => 12,
             'color' => '000'
         ]);
 
-        $img->save($this->runtimeTextFile);
-        $this->assertTrue(file_exists($this->runtimeTextFile));
+        $this->saveAndCheckImage($img);
     }
 
     public function testCrop(): void
     {
         $point = [20, 20];
-        $img = Image::crop($this->imageFile, 100, 100, $point);
+        $img = Image::crop(self::IMAGE, 100, 100, $point);
 
-        $this->assertEquals(100, $img->getSize()->getWidth());
-        $this->assertEquals(100, $img->getSize()->getHeight());
+        self::assertSame(100, $img->getSize()->getWidth());
+        self::assertSame(100, $img->getSize()->getHeight());
     }
 
     public function testWatermark(): void
     {
-        $img = Image::watermark($this->imageFile, $this->watermarkFile);
-        $img->save($this->runtimeWatermarkFile);
-        $this->assertTrue(file_exists($this->runtimeWatermarkFile));
+        $img = Image::watermark(self::IMAGE, self::WATERMARK);
+        $this->saveAndCheckImage($img);
     }
 
     public function testFrame(): void
     {
         $frameSize = 5;
-        $original = Image::getImagine()->open($this->imageFile);
+        $original = Image::getImagine()->open(self::IMAGE);
         $originalSize = $original->getSize();
-        $img = Image::frame($this->imageFile, $frameSize, '666', 0);
+        $img = Image::frame(self::IMAGE, $frameSize, '666', 0);
         $size = $img->getSize();
 
-        $this->assertEquals($size->getWidth(), $originalSize->getWidth() + ($frameSize * 2));
+        self::assertSame($originalSize->getWidth() + 2 * $frameSize, $size->getWidth());
+        self::assertSame($originalSize->getHeight() + 2 * $frameSize, $size->getHeight());
     }
 
-    public function testThumbnail(): void
-    {
-        // THUMBNAIL_OUTBOUND mode.
-        $img = Image::thumbnail($this->imageFile, 120, 120);
+    #[TestWith([120, 120, 120, 120], 'square')]
+    #[TestWith([120, null, 120, 62], 'width only')]
+    #[TestWith([null, 120, 234, 120], 'height only')]
+    #[TestWith([700, 700, 700, 700, true], 'upscale square')]
+    #[TestWith([840, null, 840, 432, true], 'upscale by width')]
+    #[TestWith([null, 540, 1050, 540, true], 'upscale by height')]
+    public function testThumbnail(
+        ?int $width,
+        ?int $height,
+        int $expectedWidth,
+        int $expectedHeight,
+        bool $upscale = false
+    ): void {
+        $flags = $upscale ? ImageInterface::THUMBNAIL_FLAG_UPSCALE : 0;
+        $outbound = $upscale
+            ? Image::thumbnail(self::IMAGE, $width, $height, ImageInterface::THUMBNAIL_OUTBOUND | $flags)
+            : Image::thumbnail(self::IMAGE, $width, $height);
 
-        $this->assertEquals(120, $img->getSize()->getWidth());
-        $this->assertEquals(120, $img->getSize()->getHeight());
+        self::assertSame($expectedWidth, $outbound->getSize()->getWidth());
+        self::assertSame($expectedHeight, $outbound->getSize()->getHeight());
 
-        // THUMBNAIL_INSET mode. Missing thumbnail part is filled with background so dimensions are exactly
-        // the ones specified.
-        $img = Image::thumbnail($this->imageFile, 120, 120, ImageInterface::THUMBNAIL_INSET);
-
-        $this->assertEquals(120, $img->getSize()->getWidth());
-        $this->assertEquals(120, $img->getSize()->getHeight());
-
-        // Height omitted and is calculated based on original image aspect ratio regardless of the mode.
-        $img = Image::thumbnail($this->imageFile, 120, null);
-
-        $this->assertEquals(120, $img->getSize()->getWidth());
-        $this->assertEquals(62, $img->getSize()->getHeight());
-
-        $img = Image::thumbnail($this->imageFile, 120, null, ImageInterface::THUMBNAIL_INSET);
-
-        $this->assertEquals(120, $img->getSize()->getWidth());
-        $this->assertEquals(62, $img->getSize()->getHeight());
-
-        // Width omitted and is calculated based on original image aspect ratio regardless of the mode.
-        $img = Image::thumbnail($this->imageFile, null, 120);
-
-        $this->assertEquals(234, $img->getSize()->getWidth());
-        $this->assertEquals(120, $img->getSize()->getHeight());
-
-        $img = Image::thumbnail($this->imageFile, null, 120, ImageInterface::THUMBNAIL_INSET);
-
-        $this->assertEquals(234, $img->getSize()->getWidth());
-        $this->assertEquals(120, $img->getSize()->getHeight());
+        $size = Image::thumbnail(self::IMAGE, $width, $height, ImageInterface::THUMBNAIL_INSET | $flags)->getSize();
+        self::assertSame($expectedWidth, $size->getWidth());
+        self::assertSame($expectedHeight, $size->getHeight());
     }
 
-    public function testThumbnailWithUpscaleFlag(): void
-    {
-        // THUMBNAIL_OUTBOUND mode.
-        $img = Image::thumbnail($this->imageFile, 700, 700, ImageInterface::THUMBNAIL_OUTBOUND | ImageInterface::THUMBNAIL_FLAG_UPSCALE);
+    #[TestWith([350, 350, true, false, 350, 180], 'preserve aspect ratio')]
+    #[TestWith([350, 350, false, false, 350, 350], 'exact dimensions')]
+    #[TestWith([350, null, true, false, 350, 180], 'width only')]
+    #[TestWith([null, 180, true, false, 350, 180], 'height only')]
+    #[TestWith([800, 800, true, true, 800, 411], 'upscale')]
+    public function testResize(
+        ?int $width,
+        ?int $height,
+        bool $keepAspectRatio,
+        bool $allowUpscaling,
+        int $newWidth,
+        int $newHeight
+    ): void {
+        $img = Image::resize(self::IMAGE, $width, $height, $keepAspectRatio, $allowUpscaling);
 
-        $this->assertEquals(700, $img->getSize()->getWidth());
-        $this->assertEquals(700, $img->getSize()->getHeight());
-
-        // THUMBNAIL_INSET mode. Missing thumbnail part is filled with background so dimensions are exactly
-        // the ones specified.
-        $img = Image::thumbnail($this->imageFile, 700, 700, ImageInterface::THUMBNAIL_INSET | ImageInterface::THUMBNAIL_FLAG_UPSCALE);
-
-        $this->assertEquals(700, $img->getSize()->getWidth());
-        $this->assertEquals(700, $img->getSize()->getHeight());
-
-        // Height omitted and is calculated based on original image aspect ratio regardless of the mode.
-        $img = Image::thumbnail($this->imageFile, 840, null, ImageInterface::THUMBNAIL_OUTBOUND | ImageInterface::THUMBNAIL_FLAG_UPSCALE);
-
-        $this->assertEquals(840, $img->getSize()->getWidth());
-        $this->assertEquals(432, $img->getSize()->getHeight());
-
-        $img = Image::thumbnail($this->imageFile, 840, null, ImageInterface::THUMBNAIL_INSET | ImageInterface::THUMBNAIL_FLAG_UPSCALE);
-
-        $this->assertEquals(840, $img->getSize()->getWidth());
-        $this->assertEquals(432, $img->getSize()->getHeight());
-
-        // Width omitted and is calculated based on original image aspect ratio regardless of the mode.
-        $img = Image::thumbnail($this->imageFile, null, 540, ImageInterface::THUMBNAIL_OUTBOUND | ImageInterface::THUMBNAIL_FLAG_UPSCALE);
-
-        $this->assertEquals(1050, $img->getSize()->getWidth());
-        $this->assertEquals(540, $img->getSize()->getHeight());
-
-        $img = Image::thumbnail($this->imageFile, null, 540, ImageInterface::THUMBNAIL_INSET | ImageInterface::THUMBNAIL_FLAG_UPSCALE);
-
-        $this->assertEquals(1050, $img->getSize()->getWidth());
-        $this->assertEquals(540, $img->getSize()->getHeight());
-    }
-
-    /**
-     * @dataProvider providerResize
-     */
-    public function testResize($width, $height, $keepAspectRatio, $allowUpscaling, $newWidth, $newHeight): void
-    {
-        $img = Image::resize($this->imageFile, $width, $height, $keepAspectRatio, $allowUpscaling);
-
-        $this->assertEquals($newWidth, $img->getSize()->getWidth());
-        $this->assertEquals($newHeight, $img->getSize()->getHeight());
-    }
-
-    public function providerResize(): array
-    {
-        // [width, height, keepAspectRatio, allowUpscaling, newWidth, newHeight]
-        return [
-            'Height and width set. Image should keep aspect ratio.' =>
-                [350, 350, true, false, 350, 180],
-            'Height and width set. Image should be resized to exact dimensions.' =>
-                [350, 350, false, false, 350, 350],
-            'Height omitted and is calculated based on original image aspect ratio.' =>
-                [350, null, true, false, 350, 180],
-            'Width omitted and is calculated based on original image aspect ratio.' =>
-                [null, 180, true, false, 350, 180],
-            'Upscaling' =>
-                [800, 800, true, true, 800, 411],
-        ];
+        self::assertSame($newWidth, $img->getSize()->getWidth());
+        self::assertSame($newHeight, $img->getSize()->getHeight());
     }
 
     public function testShouldThrowExceptionOnDriverInvalidArgument(): void
     {
-        $this->expectException(\yii\base\InvalidConfigException::class);
-        Image::setImagine(null);
         Image::$driver = 'fake-driver';
+        $this->expectException(\yii\base\InvalidConfigException::class);
+        $this->expectExceptionMessage('Unknown driver: fake-driver');
         Image::getImagine();
     }
 
-    public function testIfAutoRotateThrowsException(): void
+    public function testAutoRotatePreservesDimensionsWithoutOrientation(): void
     {
-        $img = Image::thumbnail($this->imageFile, 120, 120);
-        $this->assertInstanceOf('\Imagine\Image\ImageInterface', Image::autorotate($img));
+        $img = Image::thumbnail(self::IMAGE, 120, 80);
+        $size = Image::autorotate($img)->getSize();
+        self::assertSame(120, $size->getWidth());
+        self::assertSame(80, $size->getHeight());
     }
 
-    abstract protected function isFontTestSupported(): bool;
+    protected function isFontTestSupported(): bool
+    {
+        return true;
+    }
 }

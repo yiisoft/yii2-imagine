@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\imagine;
 
 use Yii;
@@ -46,7 +48,7 @@ class BaseImage
     public const DRIVER_GMAGICK = 'gmagick';
 
     /**
-     * @var ImagineInterface instance.
+     * @var ImagineInterface|null instance.
      */
     private static $_imagine;
 
@@ -84,7 +86,7 @@ class BaseImage
     }
 
     /**
-     * @param ImagineInterface $imagine the `Imagine` object.
+     * @param ImagineInterface|null $imagine the Imagine instance, or null to reset it.
      */
     public static function setImagine($imagine)
     {
@@ -209,8 +211,8 @@ class BaseImage
      * [[Image::$thumbnailBackgroundColor]] and [[Image::$thumbnailBackgroundAlpha]].
      *
      * @param string|resource|ImageInterface $image either ImageInterface, resource or a string containing file path
-     * @param int $width the width in pixels to create the thumbnail
-     * @param int $height the height in pixels to create the thumbnail
+     * @param int|null $width the width in pixels to create the thumbnail
+     * @param int|null $height the height in pixels to create the thumbnail
      * @param int $settings settings for resizing original image, one or more of the ManipulatorInterface::THUMBNAIL_ flags (joined with |)
      * @return ImageInterface
      */
@@ -271,8 +273,8 @@ class BaseImage
      * You can set $keepAspectRatio to false if you want to force fixed width and height.
      *
      * @param string|resource|ImageInterface $image either ImageInterface, resource or a string containing file path
-     * @param int $width the width in pixels
-     * @param int $height the height in pixels
+     * @param int|null $width the width in pixels
+     * @param int|null $height the height in pixels
      * @param bool $keepAspectRatio should the image keep aspect ratio
      * @param bool $allowUpscaling should the image be upscaled if needed
      * @return ImageInterface
@@ -384,8 +386,8 @@ class BaseImage
      * automatically based on width to height ratio of original image box.
      *
      * @param BoxInterface $sourceBox original image box
-     * @param int $width thumbnail width
-     * @param int $height thumbnail height
+     * @param int|null $width thumbnail width
+     * @param int|null $height thumbnail height
      * @return BoxInterface thumbnail box
      *
      * @since 2.0.4
@@ -410,8 +412,8 @@ class BaseImage
      * You can set $keepAspectRatio to false if you want to force fixed width and height.
      *
      * @param BoxInterface $sourceBox original image box
-     * @param int $width new image width
-     * @param int $height new image height
+     * @param int|null $width new image width
+     * @param int|null $height new image height
      * @param bool $keepAspectRatio should we keep aspect ratio even if both with and height are set
      * @return BoxInterface new image box
      *

@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\imagine;
 
 use yii\di\Container;
@@ -21,6 +23,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
      * Clean up after test.
      * By default the application created with [[mockApplication]] will be destroyed.
      */
+    #[\Override]
     protected function tearDown(): void
     {
         parent::tearDown();
@@ -30,10 +33,10 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
     /**
      * Populates Yii::$app with a new application
      * The application will be destroyed on tearDown() automatically.
-     * @param array $config The application configuration, if needed
-     * @param string $appClass name of the application class to create
+     * @param array<string, mixed> $config The application configuration, if needed
+     * @param class-string<\yii\base\Application> $appClass name of the application class to create
      */
-    protected function mockApplication($config = [], $appClass = '\yii\console\Application')
+    protected function mockApplication(array $config = [], string $appClass = '\yii\console\Application'): void
     {
         new $appClass(ArrayHelper::merge([
             'id' => 'testapp',
@@ -42,7 +45,11 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
         ], $config));
     }
 
-    protected function mockWebApplication($config = [], $appClass = '\yii\web\Application')
+    /**
+     * @param array<string, mixed> $config
+     * @param class-string<\yii\base\Application> $appClass
+     */
+    protected function mockWebApplication(array $config = [], string $appClass = '\yii\web\Application'): void
     {
         new $appClass(ArrayHelper::merge([
             'id' => 'testapp',

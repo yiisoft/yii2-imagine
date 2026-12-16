@@ -4,6 +4,7 @@ Yii Framework 2 imagine extension Change Log
 2.5.0 under development
 -----------------------
 
+- Enh #: Raise min version to PHP 8.3 (@s1lver)
 
 
 2.4.0 December 15, 2026
