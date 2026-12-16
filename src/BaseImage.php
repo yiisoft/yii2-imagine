@@ -6,6 +6,8 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yii\imagine;
 
 use Yii;
@@ -18,7 +20,7 @@ use Imagine\Image\Point;
 use Imagine\Image\Palette\RGB;
 use Imagine\Filter\Basic\Autorotate;
 use yii\base\InvalidConfigException;
-use yii\base\InvalidParamException;
+use yii\base\InvalidArgumentException;
 use yii\helpers\ArrayHelper;
 
 /**
@@ -46,7 +48,7 @@ class BaseImage
     public const DRIVER_GMAGICK = 'gmagick';
 
     /**
-     * @var ImagineInterface instance.
+     * @var ImagineInterface|null instance.
      */
     private static $_imagine;
 
@@ -84,7 +86,7 @@ class BaseImage
     }
 
     /**
-     * @param ImagineInterface $imagine the `Imagine` object.
+     * @param ImagineInterface|null $imagine the Imagine instance, or null to reset it.
      */
     public static function setImagine($imagine)
     {
@@ -127,7 +129,7 @@ class BaseImage
      *
      * @param string|resource|ImageInterface $image
      * @return ImageInterface
-     * @throws \yii\base\InvalidParamException
+     * @throws InvalidArgumentException
      * @since 2.1.0
      */
     protected static function ensureImageInterfaceInstance($image)
@@ -144,7 +146,7 @@ class BaseImage
             return static::getImagine()->open(Yii::getAlias($image));
         }
 
-        throw new InvalidParamException('File should be either ImageInterface, resource or a string containing file path.');
+        throw new InvalidArgumentException('File should be either ImageInterface, resource or a string containing file path.');
     }
 
     /**
@@ -164,12 +166,12 @@ class BaseImage
      * @param int $height the crop height
      * @param array $start the starting point. This must be an array with two elements representing `x` and `y` coordinates.
      * @return ImageInterface
-     * @throws InvalidParamException if the `$start` parameter is invalid
+     * @throws InvalidArgumentException if the `$start` parameter is invalid
      */
     public static function crop($image, $width, $height, array $start = [0, 0])
     {
         if (!isset($start[0], $start[1])) {
-            throw new InvalidParamException('$start must be an array of two elements.');
+            throw new InvalidArgumentException('$start must be an array of two elements.');
         }
 
         return static::ensureImageInterfaceInstance($image)
@@ -209,8 +211,8 @@ class BaseImage
      * [[Image::$thumbnailBackgroundColor]] and [[Image::$thumbnailBackgroundAlpha]].
      *
      * @param string|resource|ImageInterface $image either ImageInterface, resource or a string containing file path
-     * @param int $width the width in pixels to create the thumbnail
-     * @param int $height the height in pixels to create the thumbnail
+     * @param int|null $width the width in pixels to create the thumbnail
+     * @param int|null $height the height in pixels to create the thumbnail
      * @param int $settings settings for resizing original image, one or more of the ManipulatorInterface::THUMBNAIL_ flags (joined with |)
      * @return ImageInterface
      */
@@ -271,8 +273,8 @@ class BaseImage
      * You can set $keepAspectRatio to false if you want to force fixed width and height.
      *
      * @param string|resource|ImageInterface $image either ImageInterface, resource or a string containing file path
-     * @param int $width the width in pixels
-     * @param int $height the height in pixels
+     * @param int|null $width the width in pixels
+     * @param int|null $height the height in pixels
      * @param bool $keepAspectRatio should the image keep aspect ratio
      * @param bool $allowUpscaling should the image be upscaled if needed
      * @return ImageInterface
@@ -300,12 +302,12 @@ class BaseImage
      * @param string|resource|ImageInterface $watermarkImage either ImageInterface, resource or a string containing watermark file path
      * @param array $start the starting point. This must be an array with two elements representing `x` and `y` coordinates.
      * @return ImageInterface
-     * @throws InvalidParamException if `$start` is invalid
+     * @throws InvalidArgumentException if `$start` is invalid
      */
     public static function watermark($image, $watermarkImage, array $start = [0, 0])
     {
         if (!isset($start[0], $start[1])) {
-            throw new InvalidParamException('$start must be an array of two elements.');
+            throw new InvalidArgumentException('$start must be an array of two elements.');
         }
 
         $img = self::ensureImageInterfaceInstance($image);
@@ -328,12 +330,12 @@ class BaseImage
      * - angle: The angle to use to write the text. Defaults to 0.
      *
      * @return ImageInterface
-     * @throws InvalidParamException if `$fontOptions` is invalid
+     * @throws InvalidArgumentException if `$start` is invalid
      */
     public static function text($image, $text, $fontFile, array $start = [0, 0], array $fontOptions = [])
     {
         if (!isset($start[0], $start[1])) {
-            throw new InvalidParamException('$start must be an array of two elements.');
+            throw new InvalidArgumentException('$start must be an array of two elements.');
         }
 
         $fontSize = ArrayHelper::getValue($fontOptions, 'size', 12);
@@ -384,8 +386,8 @@ class BaseImage
      * automatically based on width to height ratio of original image box.
      *
      * @param BoxInterface $sourceBox original image box
-     * @param int $width thumbnail width
-     * @param int $height thumbnail height
+     * @param int|null $width thumbnail width
+     * @param int|null $height thumbnail height
      * @return BoxInterface thumbnail box
      *
      * @since 2.0.4
@@ -410,8 +412,8 @@ class BaseImage
      * You can set $keepAspectRatio to false if you want to force fixed width and height.
      *
      * @param BoxInterface $sourceBox original image box
-     * @param int $width new image width
-     * @param int $height new image height
+     * @param int|null $width new image width
+     * @param int|null $height new image height
      * @param bool $keepAspectRatio should we keep aspect ratio even if both with and height are set
      * @return BoxInterface new image box
      *
@@ -420,7 +422,7 @@ class BaseImage
     public static function getBox(BoxInterface $sourceBox, $width, $height, $keepAspectRatio = true)
     {
         if ($width === null && $height === null) {
-            throw new InvalidParamException('Width and height cannot be null at same time.');
+            throw new InvalidArgumentException('Width and height cannot be null at same time.');
         }
 
         $ratio = $sourceBox->getWidth() / $sourceBox->getHeight();

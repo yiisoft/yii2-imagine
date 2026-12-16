@@ -13,7 +13,7 @@ on:
             - '.gitignore'
             - '.gitattributes'
             - '.editorconfig'
-            - 'docker-compose.yml'
+            - 'compose.yml'
             - 'Makefile'
 
     push: *ignore-paths
@@ -27,3 +27,4 @@ jobs:
             CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
         with:
           extensions: 'imagick'
+          php-version: '["8.3","8.4","8.5"]'

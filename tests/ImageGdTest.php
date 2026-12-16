@@ -6,33 +6,23 @@
  * @license https://www.yiiframework.com/license/
  */
 
+declare(strict_types=1);
+
 namespace yiiunit\imagine;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use yii\imagine\Image;
 
-/**
- * @group gd
- */
-class ImageGdTest extends AbstractImageTest
+#[Group('gd')]
+#[RequiresPhpExtension('gd')]
+final class ImageGdTest extends AbstractImageTest
 {
-    /**
-     * {@inheritdoc}
-     */
-    protected function setUp(): void
-    {
-        if (!function_exists('gd_info')) {
-            $this->markTestSkipped('Skipping ImageGdTest, Gd not installed');
-        } else {
-            Image::setImagine(null);
-            Image::$driver = Image::DRIVER_GD2;
-            parent::setUp();
-        }
-    }
+    protected const string DRIVER = Image::DRIVER_GD2;
 
+    #[\Override]
     protected function isFontTestSupported(): bool
     {
-        $infos = gd_info();
-
-        return isset($infos['FreeType Support']) ? $infos['FreeType Support'] : false;
+        return gd_info()['FreeType Support'] ?? false;
     }
 }
