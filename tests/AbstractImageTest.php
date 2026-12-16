@@ -82,6 +82,19 @@ abstract class AbstractImageTest extends TestCase
         self::assertSame(100, $img->getSize()->getHeight());
     }
 
+    public function testCropFromStream(): void
+    {
+        $stream = fopen(self::IMAGE, 'rb');
+        self::assertIsResource($stream);
+        try {
+            $size = Image::crop($stream, 80, 60)->getSize();
+            self::assertSame(80, $size->getWidth());
+            self::assertSame(60, $size->getHeight());
+        } finally {
+            fclose($stream);
+        }
+    }
+
     public function testWatermark(): void
     {
         $img = Image::watermark(self::IMAGE, self::WATERMARK);
@@ -100,6 +113,9 @@ abstract class AbstractImageTest extends TestCase
         self::assertSame($originalSize->getHeight() + 2 * $frameSize, $size->getHeight());
     }
 
+    #[TestWith([350, 180, 350, 180], 'exact aspect ratio')]
+    #[TestWith([400, 100, 400, 100], 'horizontal padding')]
+    #[TestWith([800, 800, 700, 360], 'prevent upscaling')]
     #[TestWith([120, 120, 120, 120], 'square')]
     #[TestWith([120, null, 120, 62], 'width only')]
     #[TestWith([null, 120, 234, 120], 'height only')]
@@ -126,6 +142,8 @@ abstract class AbstractImageTest extends TestCase
         self::assertSame($expectedHeight, $size->getHeight());
     }
 
+    #[TestWith([800, 800, true, false, 700, 360], 'prevent upscaling')]
+    #[TestWith([400, 180, true, false, 350, 180], 'constrain by height')]
     #[TestWith([350, 350, true, false, 350, 180], 'preserve aspect ratio')]
     #[TestWith([350, 350, false, false, 350, 350], 'exact dimensions')]
     #[TestWith([350, null, true, false, 350, 180], 'width only')]
