@@ -6,6 +6,7 @@ Yii Framework 2 imagine extension Change Log
 
 - Enh #95: Raise min version to PHP 8.3 (@s1lver)
 - Enh #95: Raise min version `yiisoft/yii2` to 2.0.55 (@s1lver)
+- Enh #95: Replace deprecated `yii\base\InvalidParamException` with `yii\base\InvalidArgumentException` (@s1lver)
 
 
 2.4.0 December 15, 2026
